@@ -2,7 +2,7 @@
 
 > Express + TypeScript + MongoDB API for CaterPro, a catering service management platform. BetterAuth handles identity, JWTs authorise every protected request, MongoDB aggregation pipelines power the dashboards.
 
-- **Live API:** `https://caterpro-api.onrender.com` ← replace with your deployed Render URL
+- **Live API:** https://caterpro-api-seven.vercel.app
 - **Client repository:** https://github.com/muhebanam/caterpro-client
 - **Server repository:** https://github.com/muhebanam/caterpro-server
 - **Health check:** `GET /api/health`
@@ -218,7 +218,22 @@ The integration suite boots the real Express app on a memory MongoDB and covers:
 
 ---
 
-## Deployment (Render + Atlas)
+## Deployment (Vercel container + Atlas — live setup)
+
+The production API runs as a Vercel **container service** (`vercel.json` + `Dockerfile`), which keeps the Express process, Mongo connection pool, JWKS signing and SSLCommerz callbacks in one long-lived server.
+
+1. `Dockerfile` builds `dist/`, prunes dev dependencies and runs `node dist/index.js` on port 80.
+2. `vercel.json` declares the `api` service (`runtime: container`) and rewrites every path to it, so Express keeps its `/api/*` routes.
+3. Required env vars (Vercel project settings): `MONGODB_URI`, `SERVER_URL` (the Vercel API URL), `CLIENT_URL` (the Vercel site URL), `BETTER_AUTH_SECRET`, plus optional Google/Gemini/SSLCommerz keys.
+4. Deploy: `vercel deploy --prod` from this directory.
+5. Seed the Atlas database once: `MONGODB_URI=... npm run seed` (or from a machine with the production URI).
+
+Production values:
+
+- API: https://caterpro-api-seven.vercel.app
+- Client: https://caterpro-client-topaz.vercel.app
+
+## Deployment (Render + Atlas — alternative)
 
 1. **MongoDB Atlas** — create a free M0 cluster, database user, allow Render egress (or `0.0.0.0/0`), copy the SRV URI with the database name.
 2. **Render** — new Web Service from this repo:
