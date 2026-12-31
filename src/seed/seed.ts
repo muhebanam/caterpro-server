@@ -542,8 +542,8 @@ export async function seed(db: Db, client: MongoClient) {
   }
 
   console.log("\n✅ Seed complete");
-  console.log(`   Admin:    ${adminEmail} / ${adminPassword}`);
-  console.log(`   Manager:  manager@caterpro.app / ${DEMO_PASSWORD}`);
-  console.log(`   Customer: customer@caterpro.app / ${DEMO_PASSWORD}`);
+  console.log(`   Admin:    ${adminEmail} (password redacted; uses ADMIN_PASSWORD or demo default)`);
+  console.log(`   Manager:  manager@caterpro.app (demo account)`);
+  console.log(`   Customer: customer@caterpro.app (demo account)`);
   console.log(`   API:      ${serverUrl}`);
 }

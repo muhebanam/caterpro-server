@@ -292,6 +292,112 @@ describe("CaterPro API", () => {
     expect(transactions[0].status).toBe("paid");
   });
 
+  it("does not mark a transaction paid when the linked booking is not completed", async () => {
+    const customer = await signUp("uncompleted-pay@test.com", "Early Pay Customer");
+    const token = await tokenFor(customer.agent);
+
+    const bookingResponse = await request(server)
+      .post("/api/bookings")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        packageId,
+        eventType: "Birthday",
+        eventDate: new Date(Date.now() + 12 * 86400000).toISOString(),
+        eventLocation: "Dhanmondi, Dhaka",
+        guestCount: 50,
+        customerPhone: "+8801700000003",
+      });
+    expect(bookingResponse.status).toBe(201);
+    const bookingId = bookingResponse.body.data.id as string;
+
+    const txn = await TransactionModel.create({
+      transactionId: `TXN-EARLY-${Date.now()}`,
+      bookingId,
+      bookingCode: bookingResponse.body.data.code as string,
+      customerId: bookingResponse.body.data.customerId as string,
+      customerName: "Early Pay Customer",
+      managerId,
+      amount: 25000,
+      provider: "mock",
+      status: "pending",
+    });
+
+    const res = await request(server)
+      .post(`/api/payments/mock/${txn.transactionId}/pay`)
+      .set("Authorization", `Bearer ${token}`);
+    expect(res.status).toBe(400);
+
+    const txnAfter = await TransactionModel.findById(txn._id);
+    expect(txnAfter?.status).toBe("pending");
+    const bookingAfter = await BookingModel.findById(bookingId);
+    expect(bookingAfter?.paymentStatus).toBe("unpaid");
+  });
+
+  it("does not mark a second transaction paid when the booking is already paid", async () => {
+    const customer = await signUp("double-pay@test.com", "Double Pay Customer");
+    const customerToken = await tokenFor(customer.agent);
+
+    const managerAgent = request.agent(server);
+    await managerAgent
+      .post("/api/auth/sign-in/email")
+      .send({ email: "manager@test.com", password: PASSWORD });
+    const managerToken = await tokenFor(managerAgent);
+
+    const bookingResponse = await request(server)
+      .post("/api/bookings")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({
+        packageId,
+        eventType: "Reception",
+        eventDate: new Date(Date.now() + 15 * 86400000).toISOString(),
+        eventLocation: "Uttara, Dhaka",
+        guestCount: 50,
+        customerPhone: "+8801700000004",
+      });
+    expect(bookingResponse.status).toBe(201);
+    const bookingId = bookingResponse.body.data.id as string;
+
+    for (const status of ["confirmed", "preparation", "in_progress", "completed"]) {
+      const r = await request(server)
+        .patch(`/api/bookings/${bookingId}/status`)
+        .set("Authorization", `Bearer ${managerToken}`)
+        .send({ status });
+      expect(r.status).toBe(200);
+    }
+
+    const initiate = await request(server)
+      .post("/api/payments/initiate")
+      .set("Authorization", `Bearer ${customerToken}`)
+      .send({ bookingId });
+    expect(initiate.status).toBe(201);
+    const firstTxnId = initiate.body.data.transactionId as string;
+
+    const firstPay = await request(server)
+      .post(`/api/payments/mock/${firstTxnId}/pay`)
+      .set("Authorization", `Bearer ${customerToken}`);
+    expect(firstPay.status).toBe(200);
+
+    const secondTxn = await TransactionModel.create({
+      transactionId: `TXN-DUP-${Date.now()}`,
+      bookingId,
+      bookingCode: bookingResponse.body.data.code as string,
+      customerId: bookingResponse.body.data.customerId as string,
+      customerName: "Double Pay Customer",
+      managerId,
+      amount: 25000,
+      provider: "mock",
+      status: "pending",
+    });
+
+    const secondPay = await request(server)
+      .post(`/api/payments/mock/${secondTxn.transactionId}/pay`)
+      .set("Authorization", `Bearer ${customerToken}`);
+    expect(secondPay.status).toBe(409);
+
+    const secondAfter = await TransactionModel.findById(secondTxn._id);
+    expect(secondAfter?.status).toBe("pending");
+  });
+
   it("answers the AI assistant with live package data when no API key is set", async () => {
     const customer = await signUp("ai-customer@test.com", "AI Customer");
     const token = await tokenFor(customer.agent);
