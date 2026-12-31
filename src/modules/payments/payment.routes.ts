@@ -19,8 +19,36 @@ async function markPaid(
   method: string,
   raw: unknown,
 ) {
+  const existing = await TransactionModel.findOne({ transactionId });
+  if (!existing) {
+    throw new ApiError(404, "Transaction not found");
+  }
+  if (existing.status === "paid") return existing;
+  if (existing.status !== "pending") {
+    throw new ApiError(409, "This transaction can no longer be completed");
+  }
+
+  const booking = await BookingModel.findById(existing.bookingId);
+  if (!booking) throw new ApiError(404, "Booking linked to this transaction was not found");
+
+  if (booking.status !== "completed") {
+    throw new ApiError(400, "Payment is only allowed after the event is completed");
+  }
+  if (booking.paymentStatus === "paid") {
+    throw new ApiError(409, "This booking is already paid");
+  }
+
+  const updatedBooking = await BookingModel.findOneAndUpdate(
+    { _id: booking._id, status: "completed", paymentStatus: { $ne: "paid" } },
+    { $set: { paymentStatus: "paid" } },
+    { new: true },
+  );
+  if (!updatedBooking) {
+    throw new ApiError(409, "This booking can no longer be marked paid");
+  }
+
   const transaction = await TransactionModel.findOneAndUpdate(
-    { transactionId, status: "pending" },
+    { _id: existing._id, status: "pending" },
     {
       $set: {
         status: "paid",
@@ -34,23 +62,14 @@ async function markPaid(
   );
 
   if (!transaction) {
-    const existing = await TransactionModel.findOne({ transactionId });
-    if (existing?.status === "paid") return existing;
+    const latest = await TransactionModel.findById(existing._id);
+    if (latest?.status === "paid") return latest;
+    await BookingModel.updateOne(
+      { _id: booking._id, paymentStatus: "paid" },
+      { $set: { paymentStatus: booking.paymentStatus } },
+    );
     throw new ApiError(409, "This transaction can no longer be completed");
   }
-
-  const booking = await BookingModel.findById(transaction.bookingId);
-  if (!booking) throw new ApiError(404, "Booking linked to this transaction was not found");
-
-  if (booking.status !== "completed") {
-    throw new ApiError(400, "Payment is only allowed after the event is completed");
-  }
-  if (booking.paymentStatus === "paid") {
-    throw new ApiError(409, "This booking is already paid");
-  }
-
-  booking.paymentStatus = "paid";
-  await booking.save();
 
   await TransactionModel.updateMany(
     { bookingId: booking._id, _id: { $ne: transaction._id }, status: "pending" },
