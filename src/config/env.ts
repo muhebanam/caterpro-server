@@ -50,4 +50,7 @@ export const paymentMode: "sslcommerz" | "mock" =
 export const mockPaymentAllowed =
   !isProduction && env.PAYMENT_MODE === "mock" ? true : env.ALLOW_MOCK_PAYMENT === "true";
 
-export const serverUrl = env.SERVER_URL ?? `http://localhost:${env.PORT}`;
+export const serverUrl =
+  env.SERVER_URL ??
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined) ??
+  `http://localhost:${env.PORT}`;
