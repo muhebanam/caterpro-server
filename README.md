@@ -3,7 +3,8 @@
 > Express + TypeScript + MongoDB API for CaterPro, a catering service management platform. BetterAuth handles identity, JWTs authorise every protected request, MongoDB aggregation pipelines power the dashboards.
 
 - **Live API:** `https://caterpro-api.onrender.com` ← replace with your deployed Render URL
-- **Client repository:** `https://github.com/<your-username>/caterpro-client` ← add after pushing
+- **Client repository:** https://github.com/muhebanam/caterpro-client
+- **Server repository:** https://github.com/muhebanam/caterpro-server
 - **Health check:** `GET /api/health`
 
 ---
