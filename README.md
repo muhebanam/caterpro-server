@@ -224,6 +224,7 @@ The integration suite boots the real Express app on a memory MongoDB and covers:
    - Build: `npm install && npm run build`
    - Start: `npm start`
    - Health check: `/api/health`
+   - Or use **New → Blueprint** and point it at this repo; `render.yaml` pre-fills the build/start/health settings and env keys.
 3. Set env vars: `NODE_ENV=production`, `MONGODB_URI`, `SERVER_URL` (Render URL), `CLIENT_URL` (Vercel URL), `BETTER_AUTH_SECRET`, Google/Gemini/SSLCommerz keys, `PAYMENT_MODE=sslcommerz`.
 4. Run the seed once (Render shell): `npm run seed` — this creates the admin and demo catalogue.
 5. Verify: `/api/health` shows `db: connected`, CORS allows the client, login works, a completed booking can pay.
