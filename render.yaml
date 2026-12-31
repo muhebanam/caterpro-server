@@ -35,9 +35,9 @@ services:
       - key: SSLCOMMERZ_SANDBOX
         value: "true"
       - key: PAYMENT_MODE
-        value: sslcommerz
+        value: mock
       - key: ALLOW_MOCK_PAYMENT
-        value: "false"
+        value: "true"
       - key: ADMIN_NAME
         value: CaterPro Admin
       - key: ADMIN_EMAIL
