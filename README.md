@@ -214,7 +214,11 @@ The integration suite boots the real Express app on a memory MongoDB and covers:
 5. server-side search/filter/sort/pagination,
 6. server-computed booking totals and guest validation,
 7. the full pending → confirmed → preparation → in progress → completed → paid flow with duplicate-payment protection,
-8. AI fallback recommending live packages.
+8. `markPaid` guard preventing non-completed bookings from marking a transaction paid,
+9. `markPaid` guard preventing a second transaction from becoming paid on an already-paid booking,
+10. AI fallback recommending live packages.
+
+> **Troubleshooting `mongodb-memory-server` timeout:** On slow networks the initial `mongod` binary download can stall and hit Vitest's `beforeAll` timeout. Point `MONGOMS_SYSTEM_BINARY` to a local `mongod` executable (e.g. `MONGOMS_SYSTEM_BINARY=/path/to/mongod npm test`) to skip the download.
 
 ---
 
@@ -251,6 +255,6 @@ See `../docs/DEPLOYMENT.md` for the full checklist including Google OAuth and SS
 
 ## Notes
 
-- The mock gateway is for local/demo use only. With `PAYMENT_MODE=mock` in production you must explicitly set `ALLOW_MOCK_PAYMENT=true`.
+- The live demo currently runs with `PAYMENT_MODE=mock` and `ALLOW_MOCK_PAYMENT=true` so reviewers can test the full checkout flow without SSLCommerz sandbox credentials. Switch to `PAYMENT_MODE=sslcommerz` with `SSLCOMMERZ_STORE_ID` and `SSLCOMMERZ_STORE_PASSWORD` for live SSLCommerz checkout.
 - Uploaded images are stored in MongoDB (≤2 MB) so the API works on hosts without persistent disks.
 - `npm run seed` is idempotent and safe to re-run.
