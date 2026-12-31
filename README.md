@@ -2,7 +2,7 @@
 
 > Express + TypeScript + MongoDB API for CaterPro, a catering service management platform. BetterAuth handles identity, JWTs authorise every protected request, MongoDB aggregation pipelines power the dashboards.
 
-- **Live API:** https://caterpro-api-seven.vercel.app
+- **Live API:** https://caterpro-api-prdb.onrender.com
 - **Client repository:** https://github.com/muhebanam/caterpro-client
 - **Server repository:** https://github.com/muhebanam/caterpro-server
 - **Health check:** `GET /api/health`
@@ -230,7 +230,7 @@ The production API runs as a Vercel **container service** (`vercel.json` + `Dock
 
 Production values:
 
-- API: https://caterpro-api-seven.vercel.app
+- API: https://caterpro-api-prdb.onrender.com
 - Client: https://caterpro-client-topaz.vercel.app
 
 ## Deployment (Render + Atlas — alternative)
